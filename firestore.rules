@@ -1,0 +1,236 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.displayName is string
+        && data.displayName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPerson(data, userId) {
+      return data.keys().hasAll(['ownerId', 'nome', 'parentesco', 'cor', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'nome', 'parentesco', 'cor', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.nome is string
+        && data.nome.size() >= 1
+        && data.nome.size() <= 80
+        && data.parentesco is string
+        && data.parentesco.size() <= 60
+        && data.cor is string
+        && data.cor.size() == 7
+        && data.cor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'titulo', 'bancoEmissor', 'mesReferencia', 'dataVencimento',
+          'valorTotalInformado', 'hasValorTotalInformado', 'pagamentoMinimo',
+          'saldoAnterior', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'titulo', 'bancoEmissor', 'mesReferencia', 'dataVencimento',
+          'valorTotalInformado', 'hasValorTotalInformado', 'pagamentoMinimo',
+          'saldoAnterior', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.titulo is string
+        && data.titulo.size() >= 1
+        && data.titulo.size() <= 120
+        && data.bancoEmissor is string
+        && data.bancoEmissor.size() <= 80
+        && data.mesReferencia is string
+        && data.mesReferencia.size() == 7
+        && data.mesReferencia.matches('^\\d{4}-\\d{2}$')
+        && data.dataVencimento is string
+        && data.dataVencimento.size() <= 10
+        && (data.dataVencimento == '' || data.dataVencimento.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && (data.valorTotalInformado is number || data.valorTotalInformado is int)
+        && data.hasValorTotalInformado is bool
+        && (data.pagamentoMinimo is number || data.pagamentoMinimo is int)
+        && (data.saldoAnterior is number || data.saldoAnterior is int)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoiceItem(data, userId, invoiceId) {
+      return data.keys().hasAll([
+          'ownerId', 'invoiceId', 'data', 'estabelecimento', 'descricao',
+          'valor', 'valorIlegivel', 'tipo', 'parcelaAtual', 'totalParcelas',
+          'responsavelId', 'confiancaBaixa', 'observacao', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'invoiceId', 'data', 'estabelecimento', 'descricao',
+          'valor', 'valorIlegivel', 'tipo', 'parcelaAtual', 'totalParcelas',
+          'responsavelId', 'confiancaBaixa', 'observacao', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() <= 128
+        && data.ownerId == userId
+        && isValidId(data.ownerId)
+        && data.invoiceId is string
+        && data.invoiceId.size() <= 128
+        && data.invoiceId == invoiceId
+        && isValidId(data.invoiceId)
+        && data.data is string
+        && data.data.size() <= 10
+        && (data.data == '' || data.data.matches('^\\d{4}-\\d{2}-\\d{2}$'))
+        && data.estabelecimento is string
+        && data.estabelecimento.size() >= 1
+        && data.estabelecimento.size() <= 160
+        && data.descricao is string
+        && data.descricao.size() <= 260
+        && (data.valor is number || data.valor is int)
+        && data.valor >= 0
+        && data.valorIlegivel is bool
+        && data.tipo is string
+        && data.tipo.size() <= 20
+        && data.tipo in ['compra', 'estorno', 'credito', 'juros', 'tarifa', 'pagamento', 'ajuste_debito', 'ajuste_credito']
+        && data.parcelaAtual is int
+        && data.parcelaAtual >= 0
+        && data.totalParcelas is int
+        && data.totalParcelas >= 0
+        && data.responsavelId is string
+        && data.responsavelId.size() <= 128
+        && (data.responsavelId == '' || isValidId(data.responsavelId))
+        && data.confiancaBaixa is bool
+        && data.observacao is string
+        && data.observacao.size() <= 260
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId);
+
+      match /people/{personId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(personId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(personId)
+          && isValidPerson(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(personId)
+          && isValidPerson(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['nome', 'parentesco', 'cor', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(personId);
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(invoiceId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(invoiceId)
+          && isValidInvoice(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId)
+          && isValidId(invoiceId)
+          && isValidInvoice(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'titulo', 'bancoEmissor', 'mesReferencia', 'dataVencimento',
+            'valorTotalInformado', 'hasValorTotalInformado', 'pagamentoMinimo',
+            'saldoAnterior', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(invoiceId);
+
+        match /items/{itemId} {
+          allow get: if isSignedIn() && isValidId(userId) && isValidId(invoiceId) && isValidId(itemId) && request.auth.uid == userId;
+          allow list: if isSignedIn() && request.auth.uid == userId && resource.data.ownerId == request.auth.uid;
+          allow create: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(invoiceId)
+            && isValidId(itemId)
+            && isValidInvoiceItem(incoming(), userId, invoiceId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/invoices/$(invoiceId));
+          allow update: if isVerifiedOwner(userId)
+            && isValidId(userId)
+            && isValidId(invoiceId)
+            && isValidId(itemId)
+            && isValidInvoiceItem(incoming(), userId, invoiceId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().invoiceId == existing().invoiceId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['responsavelId', 'updatedAt'])
+              || incoming().diff(existing()).affectedKeys().hasOnly([
+                'data', 'estabelecimento', 'descricao', 'valor', 'valorIlegivel',
+                'tipo', 'parcelaAtual', 'totalParcelas', 'responsavelId',
+                'confiancaBaixa', 'observacao', 'updatedAt'
+              ])
+            );
+          allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(invoiceId) && isValidId(itemId);
+        }
+      }
+    }
+  }
+}

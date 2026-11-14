@@ -1,0 +1,240 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil mínimo do usuário autenticado para isolamento dos dados financeiros.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do usuário dono da conta"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Nome de exibição do usuário"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação no servidor"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Última atualização no servidor"
+        }
+      },
+      "required": ["ownerId", "displayName", "createdAt", "updatedAt"]
+    },
+    "Person": {
+      "title": "Person",
+      "description": "Pessoa cadastrada para atribuição de compras da fatura (ex: Eu, Minha esposa, Minha sogra, Meu pai).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nome": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "parentesco": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "cor": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "nome", "parentesco", "cor", "createdAt", "updatedAt"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Fatura mensal de cartão de crédito com metadados e totais de conferência.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "bancoEmissor": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "mesReferencia": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "dataVencimento": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "valorTotalInformado": {
+          "type": "number"
+        },
+        "hasValorTotalInformado": {
+          "type": "boolean"
+        },
+        "pagamentoMinimo": {
+          "type": "number"
+        },
+        "saldoAnterior": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "titulo",
+        "bancoEmissor",
+        "mesReferencia",
+        "dataVencimento",
+        "valorTotalInformado",
+        "hasValorTotalInformado",
+        "pagamentoMinimo",
+        "saldoAnterior",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InvoiceItem": {
+      "title": "InvoiceItem",
+      "description": "Lançamento individual de uma fatura (compra, estorno, crédito, juros, tarifa, pagamento ou ajuste).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "estabelecimento": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "descricao": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "valor": {
+          "type": "number"
+        },
+        "valorIlegivel": {
+          "type": "boolean"
+        },
+        "tipo": {
+          "type": "string",
+          "enum": [
+            "compra",
+            "estorno",
+            "credito",
+            "juros",
+            "tarifa",
+            "pagamento",
+            "ajuste_debito",
+            "ajuste_credito"
+          ]
+        },
+        "parcelaAtual": {
+          "type": "integer"
+        },
+        "totalParcelas": {
+          "type": "integer"
+        },
+        "responsavelId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "confiancaBaixa": {
+          "type": "boolean"
+        },
+        "observacao": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceId",
+        "data",
+        "estabelecimento",
+        "descricao",
+        "valor",
+        "valorIlegivel",
+        "tipo",
+        "parcelaAtual",
+        "totalParcelas",
+        "responsavelId",
+        "confiancaBaixa",
+        "observacao",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Documento raiz do usuário autenticado."
+    },
+    "/users/{userId}/people/{personId}": {
+      "schema": { "$ref": "#/entities/Person" },
+      "description": "Integrantes cadastrados pelo usuário para atribuição das compras."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "Faturas mensais importadas pelo usuário."
+    },
+    "/users/{userId}/invoices/{invoiceId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/InvoiceItem" },
+      "description": "Lançamentos individuais pertencentes a uma fatura do usuário."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Minha Fatura Fácil",
+  "description": "Importe faturas de cartão de crédito em PDF ou imagem com Gemini, identifique o responsável por cada compra, confira encargos e faça a divisão automática.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
